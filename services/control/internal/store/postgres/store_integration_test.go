@@ -177,7 +177,7 @@ func TestPostgresControllerReconcilesLostSubmissionAndAuthorizesOnlyPolicyRetrie
 	worker := testkit.NewStatefulProvider(clock)
 	worker.LoseNextSubmitAcknowledgement()
 	providerID := provider.Identity{Kind: "test-provider", ID: "controller-recovery-test", Version: "1"}
-	controller, err := execution.NewController(store, worker, providerID, clock, execution.AdmissionFunc(func(context.Context, execution.TaskSpec, provider.Identity) error { return nil }), execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second})
+	controller, err := execution.NewController(store, worker, providerID, clock, execution.AdmissionFunc(func(context.Context, execution.TaskSpec, provider.Identity) error { return nil }), execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second, References: testkit.ReferenceStore{}})
 	if err != nil {
 		t.Fatalf("create controller: %v", err)
 	}
@@ -254,7 +254,7 @@ func TestPostgresAdmissionRevocationBlocksBeforeProviderSubmission(t *testing.T)
 	providerID := provider.Identity{Kind: "test-provider", ID: "admission-test", Version: "1"}
 	controller, err := execution.NewController(store, worker, providerID, clock, execution.AdmissionFunc(func(context.Context, execution.TaskSpec, provider.Identity) error {
 		return execution.AdmissionError{Category: "profile_unapproved", Reason: "should not be persisted verbatim"}
-	}), execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second})
+	}), execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second, References: testkit.ReferenceStore{}})
 	if err != nil {
 		t.Fatalf("create controller: %v", err)
 	}
@@ -286,7 +286,7 @@ func TestPostgresEvidenceDeliveryIsProvisionalUntilCleanupIsConfirmed(t *testing
 	providerID := provider.Identity{Kind: "test-provider", ID: "result-test", Version: "1"}
 	controller, err := execution.NewController(store, worker, providerID, clock,
 		execution.AdmissionFunc(func(context.Context, execution.TaskSpec, provider.Identity) error { return nil }),
-		execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second},
+		execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second, References: testkit.ReferenceStore{}},
 	)
 	if err != nil {
 		t.Fatalf("create controller: %v", err)
@@ -415,7 +415,7 @@ func TestPostgresFailedAttemptRetainsItsEvidenceThroughCleanup(t *testing.T) {
 	providerID := provider.Identity{Kind: "test-provider", ID: "failed-result-test", Version: "1"}
 	controller, err := execution.NewController(store, worker, providerID, clock,
 		execution.AdmissionFunc(func(context.Context, execution.TaskSpec, provider.Identity) error { return nil }),
-		execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second},
+		execution.ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second, References: testkit.ReferenceStore{}},
 	)
 	if err != nil {
 		t.Fatalf("create controller: %v", err)

@@ -8,7 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/project-lightpath/ai-test-generation/services/control/internal/artifact"
 	"github.com/project-lightpath/ai-test-generation/services/control/internal/provider"
+	"github.com/project-lightpath/ai-test-generation/services/control/internal/testkit"
 )
 
 func TestControllerBlocksSubmissionWhenAdmissionIsDenied(t *testing.T) {
@@ -52,6 +54,16 @@ func TestControllerReconcilesAmbiguousSubmissionWithoutRetry(t *testing.T) {
 
 func TestControllerPassesAttemptAndApprovedProfileIdentityToProvider(t *testing.T) {
 	controller, repository, executionProvider, _ := newControllerHarness(t, ActionSubmit)
+	references := testkit.ReferenceStore{}
+	taskArtifact, err := references.Resolve("application/json", DigestTaskSpec(repository.claim.TaskSpec), int64(len(repository.claim.TaskSpec)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile := validTaskSpec().Profile.Artifact
+	profileArtifact, err := references.Resolve(profile.MediaType, profile.Digest, profile.SizeBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
 	worked, err := controller.ProcessNext(context.Background(), "controller-1")
 	if !worked || err != nil {
 		t.Fatalf("ProcessNext() = (%t, %v), want (true, nil)", worked, err)
@@ -60,10 +72,40 @@ func TestControllerPassesAttemptAndApprovedProfileIdentityToProvider(t *testing.
 		SubmissionToken: "submission-1", TaskID: "task-1", AttemptID: "attempt-1",
 		TaskSpecDigest: DigestTaskSpec(repository.claim.TaskSpec),
 		ProfileID:      "profile-1", ProfileVersion: "1.0.0",
-		ProfileDigest: validTaskSpec().Profile.Artifact.Digest,
+		ProfileDigest:    validTaskSpec().Profile.Artifact.Digest,
+		TaskSpecArtifact: taskArtifact,
+		ProfileArtifact:  profileArtifact,
 	}
 	if executionProvider.submitRequest != want {
 		t.Fatalf("provider request = %#v, want %#v", executionProvider.submitRequest, want)
+	}
+	if refs := controller.config.References.(*controllerReferenceStore); refs.putCalls != 1 {
+		t.Fatalf("published task-spec artifacts = %d, want one before dispatch", refs.putCalls)
+	}
+}
+
+func TestControllerDoesNotDispatchWhenTaskSpecArtifactPublicationFails(t *testing.T) {
+	controller, repository, executionProvider, now := newControllerHarness(t, ActionSubmit)
+	refs := &controllerReferenceStore{putErr: errors.New("artifact store unavailable")}
+	controller.config.References = refs
+
+	worked, err := controller.ProcessNext(context.Background(), "controller-1")
+	if !worked || err != nil || refs.putCalls != 1 || executionProvider.submitCalls != 0 || repository.reconciliationCalls != 1 || repository.blockedCategory != "" {
+		t.Fatalf("failed artifact publication: worked=%t err=%v puts=%d submits=%d reconciliations=%d blocked=%q at=%s", worked, err, refs.putCalls, executionProvider.submitCalls, repository.reconciliationCalls, repository.blockedCategory, now)
+	}
+}
+
+func TestControllerBlocksWhenArtifactPublisherReturnsDifferentTaskBytes(t *testing.T) {
+	controller, repository, executionProvider, _ := newControllerHarness(t, ActionSubmit)
+	wrong := artifact.Reference{
+		URI: "s3://test-artifacts/sha256/wrong", Digest: "sha256:" + strings.Repeat("0", 64),
+		MediaType: "application/json", SizeBytes: 1,
+	}
+	controller.config.References = &controllerReferenceStore{putRef: &wrong}
+
+	worked, err := controller.ProcessNext(context.Background(), "controller-1")
+	if !worked || err != nil || executionProvider.submitCalls != 0 || repository.blockedCategory != "capability_unavailable" {
+		t.Fatalf("mismatched task artifact: worked=%t err=%v submits=%d blocked=%q", worked, err, executionProvider.submitCalls, repository.blockedCategory)
 	}
 }
 
@@ -195,7 +237,7 @@ func newControllerHarness(t *testing.T, action ClaimAction) (*Controller, *contr
 	providerID := provider.Identity{Kind: "test-provider", ID: "provider-1", Version: "1"}
 	controller, err := NewController(repository, executionProvider, providerID, fixedControllerClock{now}, AdmissionFunc(func(context.Context, TaskSpec, provider.Identity) error {
 		return nil
-	}), ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second})
+	}), ControllerConfig{ClaimLease: 10 * time.Second, PollInterval: 5 * time.Second, References: &controllerReferenceStore{}})
 	if err != nil {
 		t.Fatalf("create controller: %v", err)
 	}
@@ -205,6 +247,27 @@ func newControllerHarness(t *testing.T, action ClaimAction) (*Controller, *contr
 type fixedControllerClock struct{ now time.Time }
 
 func (c fixedControllerClock) Now() time.Time { return c.now }
+
+type controllerReferenceStore struct {
+	putErr   error
+	putRef   *artifact.Reference
+	putCalls int
+}
+
+func (s *controllerReferenceStore) Publish(ctx context.Context, mediaType string, content []byte) (artifact.Reference, error) {
+	s.putCalls++
+	if s.putErr != nil {
+		return artifact.Reference{}, s.putErr
+	}
+	if s.putRef != nil {
+		return *s.putRef, nil
+	}
+	return testkit.ReferenceStore{}.Publish(ctx, mediaType, content)
+}
+
+func (s *controllerReferenceStore) Resolve(mediaType, digest string, size int64) (artifact.Reference, error) {
+	return testkit.ReferenceStore{}.Resolve(mediaType, digest, size)
+}
 
 type controllerTestRepository struct {
 	claim                  *Claim

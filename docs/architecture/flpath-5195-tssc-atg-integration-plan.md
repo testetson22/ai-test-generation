@@ -87,14 +87,12 @@ ATG client uses the same API without TSSC or Tekton.
 
 ## Implementation Sequence
 
-**Before choosing the replacement seam:** The read-only topology comparison and
-the baseline trace called for here are done — see the observed baseline above.
-Remaining seam work is decision, not discovery: map the replacement against the
-retained TaskRun specs, confirm which interfaces stay intact (trigger params,
-workspace split, clone `commit` result, `TESTS_ADDED` contract, issue linkage),
-and record the ATG run/evidence references the generator must now emit. The
-legacy generator remains the proposed seam; nothing in the trace contradicts
-that choice. This assessment does not gate standalone ATG deployment work.
+**Replacement seam confirmed:** Replace `ai-generate-tests-unit` in place. Keep
+the existing trigger parameters, workspace split, clone `commit` result,
+`TESTS_ADDED` contract, Maven rerun, and issue-linked PR flow. The replacement
+task must emit and retain ATG run/result/evidence references alongside the
+verified patch. The baseline trace above records the legacy behavior this must
+preserve; it does not gate standalone ATG deployment work.
 
 1. **Define the in-cluster ATG lane.** Implement the Jobs-based split from
    [FLPATH-5051](https://redhat.atlassian.net/browse/FLPATH-5051) and coordinate
@@ -105,7 +103,10 @@ that choice. This assessment does not gate standalone ATG deployment work.
    identity and an isolated workspace. Set deadlines, resource requests and
    limits, and `backoffLimit: 0` so ATG owns retries. Verify termination on
    cancellation and retain digest-bound evidence before allowing Job cleanup;
-   Job success alone is not an ATG result.
+   Job success alone is not an ATG result. Submit digest-bound references to
+   exact task-spec and approved-profile artifacts; publish task-spec bytes only
+   after admission and use workload identity rather than putting payloads or
+   credentials in Job metadata.
    Prove this lane by submitting directly to ATG, without TSSC. No host-side
    Podman or TSSC workspace dependency belongs in this deployment.
 2. **Replace the legacy unit-generation path.** Map the existing tasks to the

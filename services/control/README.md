@@ -44,10 +44,10 @@ flow uses test-only authorization and evidence adapters and seeds terminal task
 records, so it verifies the API and durable decision boundary without claiming a
 production adapter composition. `internal/testkit` contains only
 deterministic development/test substitutes; the production executable does not
-import or select them. S3-compatible storage and a concrete cluster API client
-remain open. `internal/provider/tekton` supplies provisional resource rendering,
-identity checks, and observation normalization against pinned fixtures; no
-production provider or runtime wiring is selected.
+import or select them. Kubernetes Jobs are the selected worker primitive, but
+the S3-compatible `artifact.ReferenceStore`, workload identity, concrete cluster
+API client, and runtime wiring remain unimplemented. `internal/provider/tekton`
+is retained as an offline historical adapter fixture, not the selected backend.
 See [`flpath-5048-runtime.md`](../../docs/architecture/flpath-5048-runtime.md)
 for the selected control boundary and
 [`repository-layout.md`](../../docs/architecture/repository-layout.md#provisional-phase-runtime-boundaries)
@@ -65,6 +65,11 @@ failed, skipped, missing, and unexpected test identities without asserting pass.
 `execution.DecodeBoundProfile` strictly decodes profile bytes against the task's
 artifact and approval digests but does not authenticate the reviewer or execute
 profile commands; those require the approved authorization and worker adapters.
+Provider submissions carry URI/digest/media-type/size references for the exact
+task-spec bytes and approved profile. The controller publishes task-spec bytes
+after admission and blocks if the returned reference differs from the deterministic
+reference used by reconciliation. This reference port has no production S3
+implementation, and worker object-store authorization remains a deployment task.
 `internal/evidence.Publisher` verifies stored evidence bytes, records a provisional
 result before cleanup, then publishes and records a final result only after cleanup
 and termination are known. The PostgreSQL ledger binds both deliveries to their

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"regexp"
 	"time"
+
+	"github.com/project-lightpath/ai-test-generation/services/control/internal/artifact"
 )
 
 var (
@@ -34,25 +36,33 @@ const (
 
 type SubmitRequest struct {
 	// These fields bind one attempt to the immutable task and approved profile;
-	// no commands, credentials, or result evidence are carried here.
-	SubmissionToken string `json:"submission_token"`
-	TaskID          string `json:"task_id"`
-	AttemptID       string `json:"attempt_id"`
-	TaskSpecDigest  string `json:"task_spec_digest"`
-	ProfileID       string `json:"profile_id"`
-	ProfileVersion  string `json:"profile_version"`
-	ProfileDigest   string `json:"profile_digest"`
+	// artifact references carry inputs without embedding payloads. No commands,
+	// credentials, or result evidence are carried here.
+	SubmissionToken  string             `json:"submission_token"`
+	TaskID           string             `json:"task_id"`
+	AttemptID        string             `json:"attempt_id"`
+	TaskSpecDigest   string             `json:"task_spec_digest"`
+	ProfileID        string             `json:"profile_id"`
+	ProfileVersion   string             `json:"profile_version"`
+	ProfileDigest    string             `json:"profile_digest"`
+	TaskSpecArtifact artifact.Reference `json:"task_spec_artifact,omitempty"`
+	ProfileArtifact  artifact.Reference `json:"profile_artifact,omitempty"`
 	// KnownJob is persisted reconciliation context, not immutable task identity.
 	// It may be absent while recovering an ambiguous initial submission.
 	KnownJob JobRef `json:"known_job,omitempty"`
 }
 
 // SameAttempt excludes reconciliation context from immutable request identity.
+// Artifact references remain part of identity so a retry cannot silently switch
+// the worker's task or profile inputs.
 func (r SubmitRequest) SameAttempt(other SubmitRequest) bool {
 	r.KnownJob, other.KnownJob = JobRef{}, JobRef{}
 	return r == other
 }
 
+// Validate checks immutable identity and any supplied artifact references. Use
+// ValidateForDispatch before provider operations; observations can validate the
+// attempt identity without rebuilding storage configuration.
 func (r SubmitRequest) Validate() error {
 	if !submissionIDPattern.MatchString(r.SubmissionToken) || !submissionIDPattern.MatchString(r.TaskID) ||
 		!submissionIDPattern.MatchString(r.AttemptID) || !submissionIDPattern.MatchString(r.ProfileID) ||
@@ -60,7 +70,22 @@ func (r SubmitRequest) Validate() error {
 		!submissionDigestPattern.MatchString(r.ProfileDigest) {
 		return fmt.Errorf("%w: attempt, task, profile, token, or digest identity is invalid", ErrInvalidSubmission)
 	}
+	if r.TaskSpecArtifact != (artifact.Reference{}) || r.ProfileArtifact != (artifact.Reference{}) {
+		if err := r.TaskSpecArtifact.Validate(); err != nil || r.TaskSpecArtifact.MediaType != "application/json" || r.TaskSpecArtifact.Digest != r.TaskSpecDigest || r.TaskSpecArtifact.SizeBytes <= 0 {
+			return fmt.Errorf("%w: task specification artifact reference is invalid", ErrInvalidSubmission)
+		}
+		if err := r.ProfileArtifact.Validate(); err != nil || r.ProfileArtifact.MediaType != "application/vnd.atg.execution-profile+json" || r.ProfileArtifact.Digest != r.ProfileDigest {
+			return fmt.Errorf("%w: profile artifact reference is invalid", ErrInvalidSubmission)
+		}
+	}
 	return nil
+}
+
+func (r SubmitRequest) ValidateForDispatch() error {
+	if r.TaskSpecArtifact == (artifact.Reference{}) || r.ProfileArtifact == (artifact.Reference{}) {
+		return fmt.Errorf("%w: task and profile artifact references are required for dispatch", ErrInvalidSubmission)
+	}
+	return r.Validate()
 }
 
 type JobRef struct {
