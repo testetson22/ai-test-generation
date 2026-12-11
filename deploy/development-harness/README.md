@@ -1219,14 +1219,17 @@ entire replacement path. Production/MVP migration still requires the later full
 ATG contracts and evidence gates.
 
 The FLPATH-5051 spike contributes responsibility/provider decision evidence, not
-production code. Its incomplete status need not block implementation: record a
-superseding decision and limitations if necessary, without skipping the required
-isolation, recovery, and evidence behavior.
+production code. It is reviewed and accepted: Option C uses controller-owned
+lifecycle/reconciliation with Kubernetes Jobs for individual attempts. This does
+not prove a live Job backend; retain the required isolation, recovery, and evidence
+gates during implementation.
 
-## Provisional Tekton Boundary
+## Historical Tekton Boundary
 
-Tekton remains a candidate, but enough of the boundary is known to develop it
-without treating a complete cluster as a prerequisite for controller work:
+Tekton was evaluated as a candidate, but is not selected for the ATG service MVP.
+The notes below describe its existing offline adapter and are retained as boundary
+design input; implement the equivalent checks for Kubernetes Jobs rather than
+promoting Tekton to the production backend:
 
 - The controller supplies an authorized task/attempt intent, immutable
   specification digest, stable submission token, and approved profile reference.
