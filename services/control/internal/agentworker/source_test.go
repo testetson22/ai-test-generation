@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/project-lightpath/ai-test-generation/services/control/internal/localworker"
+	"github.com/project-lightpath/ai-test-generation/services/control/internal/testgenflow"
 )
 
 func TestSourceContextArchiveSafetyAndExactFileDigests(t *testing.T) {
@@ -165,6 +166,7 @@ func TestSourceEvidenceRejectsWrongSourceProfileAndMissingArtifacts(t *testing.T
 func TestRequestPinnedSourceBindsRequestRevision(t *testing.T) {
 	w, _, r, s := fixture(t)
 	w.requestPinned = true
+	r.Request.Admission = &testgenflow.AdmissionBinding{Objective: testgenflow.AdmissionObjective{DriverType: "vulnerability"}}
 	requestCommit := strings.Repeat("e", 40)
 	refs, err := w.sourceEvidence(context.Background(), r.RunID)
 	if err != nil {
@@ -183,6 +185,9 @@ func TestRequestPinnedSourceBindsRequestRevision(t *testing.T) {
 	src, err := w.source(context.Background(), r)
 	if err != nil || src.Commit != requestCommit || src.RepositoryURL != r.Request.RepositoryURL || src.ComparisonMode != "single_revision" || !src.FindingBinding {
 		t.Fatalf("request-pinned source = %#v %v", src, err)
+	}
+	if src.DriverType != "vulnerability" {
+		t.Fatalf("source lost the admitted driver type: %q", src.DriverType)
 	}
 	r.Request.RepositoryURL = "https://other.example.invalid/source.git"
 	if _, err := w.source(context.Background(), r); err == nil {
