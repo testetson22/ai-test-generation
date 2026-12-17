@@ -86,7 +86,7 @@ func DecodePolicy(raw []byte) (Policy, error) {
 		return p, fmt.Errorf("model requires a credential-free HTTPS endpoint and explicit name")
 	}
 	if (p.Model.ServiceTier != "" && p.Model.ServiceTier != "flex") ||
-		(p.Model.ReasoningEffort != "" && p.Model.ReasoningEffort != "none") ||
+		(p.Model.ReasoningEffort != "" && p.Model.ReasoningEffort != "none" && p.Model.ReasoningEffort != "low") ||
 		(p.Harness != "pydantic_ai" && (p.Model.ServiceTier != "" || p.Model.ReasoningEffort != "")) {
 		return p, fmt.Errorf("unsupported generation model settings")
 	}
