@@ -593,7 +593,7 @@ def run_demo(a, work, begin_cleanup):
         (work / "control-token").write_text(token + "\n")
         policy = json.loads((ROOT / "workers/generation/policy-pydantic.example.json").read_text())
         policy["model"].update(endpoint=a.model_endpoint, name=a.model_id, **a.model_settings)
-        policy["limits"].update(timeout_seconds=600, max_requests=2 if a.retry_gateway_errors else 1, max_output_tokens=32768)
+        policy["limits"].update(timeout_seconds=120, max_requests=2 if a.retry_gateway_errors else 1, max_output_tokens=8192)
         (work / "policy.json").write_text(json.dumps(policy, indent=2) + "\n")
         for filename, args in (("atg-revision.txt", ["git", "rev-parse", "HEAD"]),
                                ("atg-worktree.diff", ["git", "diff", "--binary", "HEAD"])):
