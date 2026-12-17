@@ -229,6 +229,22 @@ func validatePlan(task agentworker.Task, raw []byte) error {
 			paths[sourcePath] = true
 		}
 	}
+	// A vulnerability driver derives its differential oracle from the driver
+	// itself: at least one planned scenario must expect the affected base to
+	// fail and the fixed candidate to pass. Enforcing this at Plan validation
+	// rejects a non-discriminating reproduction before Code and execution.
+	if task.Source.DriverType == "vulnerability" && task.Source.ComparisonMode == "differential" {
+		discriminating := false
+		for _, scenario := range plan.Scenarios {
+			if scenario.ExpectedOutcomes["base"] == "fail" && scenario.ExpectedOutcomes["candidate"] == "pass" {
+				discriminating = true
+				break
+			}
+		}
+		if !discriminating {
+			return fmt.Errorf("vulnerability driver requires a planned base-fail candidate-pass scenario")
+		}
+	}
 	return nil
 }
 

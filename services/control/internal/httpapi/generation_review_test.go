@@ -329,6 +329,26 @@ func TestCanonicalAdmissionAcceptsIssueLinkageAndRequestPinnedRevision(t *testin
 	if response := create(`{`+objective+`,"issue_iid":"43","requested_capabilities":["local-test-generation"]}`, "pinned-accepts-issue"); response.Code != http.StatusCreated {
 		t.Fatalf("profile-pinned canonical admission rejected the issue linkage: %d %s", response.Code, response.Body.String())
 	}
+	vulnerability := `"canonical_objective":{"contract":"atg.objective","version":"1.0","objective_id":"objective-cve-reproduction","statement":"Derive a bounded reproduction for the supplied vulnerability evidence","kind":"security","priority":"high","acceptance":["The generated test fails on the affected base and passes on the fixed candidate"],"evidence_refs":[],"driver_type":"vulnerability"}`
+	vulnerabilityResponse := create(`{`+vulnerability+`,"requested_capabilities":["local-test-generation"]}`, "vulnerability-driver")
+	if vulnerabilityResponse.Code != http.StatusCreated {
+		t.Fatalf("vulnerability driver objective rejected: %d %s", vulnerabilityResponse.Code, vulnerabilityResponse.Body.String())
+	}
+	var vulnerabilityBody TestGenerationResponse
+	if err := json.Unmarshal(vulnerabilityResponse.Body.Bytes(), &vulnerabilityBody); err != nil || vulnerabilityBody.Run.Admission == nil {
+		t.Fatalf("vulnerability driver admission unavailable: %s (%v)", vulnerabilityResponse.Body.String(), err)
+	}
+	var vulnerabilityDocs struct {
+		Objective struct {
+			DriverType string `json:"driver_type"`
+		} `json:"objective"`
+	}
+	if err := json.Unmarshal(vulnerabilityBody.Run.Admission, &vulnerabilityDocs); err != nil || vulnerabilityDocs.Objective.DriverType != "vulnerability" {
+		t.Fatalf("admission document lost the driver type: %s (%v)", vulnerabilityBody.Run.Admission, err)
+	}
+	if response := create(`{`+strings.Replace(vulnerability, `"driver_type":"vulnerability"`, `"driver_type":"not-a-driver"`, 1)+`,"requested_capabilities":["local-test-generation"]}`, "invalid-driver"); response.Code == http.StatusCreated {
+		t.Fatal("accepted an invalid driver type")
+	}
 }
 
 func TestGenerationReviewIdentityIsServerOwnedAndPlanApprovalResumesRun(t *testing.T) {

@@ -55,8 +55,17 @@ func TestPlanValidationPreservesJavaJUnitQualityMappings(t *testing.T) {
 	codec := Adapter{}
 	task.Source.ComparisonMode = "differential"
 	if _, err := codec.ValidatePhaseOutput(task, plan(mapped)); err != nil {
-		t.Fatalf("paired regression mapping rejected: %v", err)
+		t.Fatalf("differential mapping rejected: %v", err)
 	}
+	task.Source.DriverType = "vulnerability"
+	if _, err := codec.ValidatePhaseOutput(task, plan(scenario("non-discriminating", accountPath, ids+targets+`,"expected_outcomes":{"base":"pass","candidate":"pass"}`))); err == nil ||
+		!strings.Contains(err.Error(), "base-fail candidate-pass") {
+		t.Fatalf("vulnerability driver accepted a non-discriminating oracle: %v", err)
+	}
+	if _, err := codec.ValidatePhaseOutput(task, plan(mapped)); err != nil {
+		t.Fatalf("vulnerability driver rejected a discriminating oracle: %v", err)
+	}
+	task.Source.DriverType = ""
 	task.Source.ComparisonMode = "single_revision"
 	if _, err := codec.ValidatePhaseOutput(task, plan(mapped)); err == nil {
 		t.Fatal("single revision accepted a candidate outcome")

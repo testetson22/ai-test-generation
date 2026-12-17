@@ -35,6 +35,7 @@ type AdmissionObjective struct {
 	Priority     string   `json:"priority"`
 	Acceptance   []string `json:"acceptance"`
 	EvidenceRefs []string `json:"evidence_refs"`
+	DriverType   string   `json:"driver_type,omitempty"`
 }
 
 type AdmissionBinding struct {
@@ -50,6 +51,7 @@ func (a AdmissionBinding) validate(request Request) error {
 		o.Contract != "atg.objective" || o.Version != "1.0" || !contractIDPattern.MatchString(o.ID) || o.Statement != request.Generation.Objective ||
 		!slices.Contains([]string{"regression", "behavior", "security", "compatibility", "coverage"}, o.Kind) ||
 		!slices.Contains([]string{"low", "medium", "high", "critical"}, o.Priority) ||
+		!slices.Contains([]string{"", "pull_request", "dependency_change", "vulnerability", "bug_report", "contract_change", "test_gap", "user_objective", "scheduled"}, o.DriverType) ||
 		len(o.Acceptance) == 0 || len(o.Acceptance) > 16 || len(o.EvidenceRefs) != 0 || o.EvidenceRefs == nil ||
 		len(a.Capabilities) == 0 || len(a.Capabilities) > 16 {
 		return fmt.Errorf("%w: local admission binding is invalid", ErrInvalidRequest)
