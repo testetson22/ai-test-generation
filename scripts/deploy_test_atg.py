@@ -64,6 +64,8 @@ SCENARIOS = {
                                    required_review_mode="manual"),
     "woodstox-inventory": Scenario("profile-unit-online.json", "woodstox-inventory-objective.json",
                                   "woodstox-inventory-context.json", required_review_mode="manual"),
+    "woodstox-cve-40152": Scenario("profile-unit-pair-cve-online.json", "woodstox-cve-40152-objective.json",
+                                   "woodstox-cve-40152-context.json", differential_test_limit=1),
 }
 
 
