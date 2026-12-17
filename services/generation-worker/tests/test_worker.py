@@ -77,6 +77,25 @@ def stub_for(phase="analyze", harness="pydantic_ai", response=None):
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_task_source_accepts_optional_driver_type(self):
+        task = task_for()
+        task["source"]["driver_type"] = "vulnerability"
+        validate_output(output_for(), task, JAVA_JUNIT_V1)
+        task["source"]["driver_type"] = "not-a-driver"
+        with self.assertRaises(ProtocolError):
+            run_task(encode(task), allow_model_calls=True, harness=stub_for(response=HarnessResponse(encode(output_for())))[0])
+        task["source"]["driver_type"] = "vulnerability"
+        task["phase"] = "plan"
+        task["prior"].update(
+            analysis_ref="analysis-1",
+            analysis=dict(output_for(), outcome="actionable",
+                          facts=[{"claim": "Statement import parses XML with Woodstox.",
+                                  "citations": [{"file_id": "file-1", "start_line": 1, "end_line": 2}]}]),
+        )
+        plan = output_for("plan")
+        harness, _ = stub_for("plan", response=HarnessResponse(encode(plan)))
+        self.assertEqual(run_task(encode(task), allow_model_calls=True, harness=harness)["status"], "completed")
+
     def test_analyze_output_is_bounded(self):
         task = task_for()
         valid = output_for()

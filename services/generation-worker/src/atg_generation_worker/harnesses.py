@@ -297,6 +297,9 @@ class PydanticAIHarness:
                     instructions += GENERATION_INSTRUCTIONS + " " + adapter.instructions
                     if task["source"].get("comparison_mode") == "single_revision":
                         instructions += " Only the base subject exists; never include a candidate outcome."
+                    if task["source"].get("driver_type") == "vulnerability" and task["source"].get("comparison_mode") == "differential":
+                        instructions += (" This is a vulnerability reproduction: the affected base must fail and the fixed "
+                                         "candidate must pass for at least one scenario's expected_outcomes.")
                     if task["phase"] == "plan" and task["source"].get("finding_binding"):
                         instructions += (" Use the reviewed finding_id and copy its expected_behavior verbatim into each "
                                          "scenario oracle. Choose a new test path: this worker cannot overwrite a tracked "
