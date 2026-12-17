@@ -233,11 +233,14 @@ def validate_task(raw: bytes, expected_digest: str | None = None) -> tuple[dict,
     for name, bounds in LIMITS.items():
         _integer(limits[name], *bounds)
     source = _object(task["source"], {"repository_url", "commit", "tree_id", "artifact_ref", "files"},
-                     {"comparison_mode", "finding_binding"})
+                     {"comparison_mode", "finding_binding", "driver_type"})
     if "comparison_mode" in source and source["comparison_mode"] not in ("single_revision", "differential"):
         raise ProtocolError("invalid_comparison_mode")
     if "finding_binding" in source and (source["finding_binding"] is not True or source.get("comparison_mode") != "single_revision"):
         raise ProtocolError("invalid_finding_binding")
+    if "driver_type" in source and source["driver_type"] not in (
+            "pull_request", "dependency_change", "vulnerability", "bug_report", "contract_change", "test_gap", "user_objective", "scheduled"):
+        raise ProtocolError("invalid_driver_type")
     _url(source["repository_url"], repository=True)
     _text(source["commit"], 64, COMMIT)
     for key in ("tree_id", "artifact_ref"):
