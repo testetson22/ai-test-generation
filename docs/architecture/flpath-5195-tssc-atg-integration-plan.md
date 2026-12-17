@@ -574,6 +574,23 @@ Remaining follow-ups when work resumes: merge-or-reject decision on MR 2
 lab profile, and the CVE-scenario sequence (driver-type oracle derivation,
 evidence-level objective, Inkling 2 Small) on top of the now-proven binding.
 
+### Model switch to Inkling 2 Small (2026-12-17, post-maintenance)
+
+Per the user's direction, future demo runs on the deployed instance use
+Inkling 2 Small via EnMaaS. The exact model identifier
+`rits/thinkingmachines/Inkling-2-Small` was pinned from the endpoint's
+`/v1/models` list with the existing model credential (31 models advertised).
+The `policy.json` in ConfigMap `atg-testgen-config` now names it with the
+budget unchanged (120 s per phase, at most 2 requests per phase, 8,192 output
+tokens); the controller was rolled and readiness re-verified. The recorded
+budget also applies to the compose harness: `scripts/deploy_test_atg.py` now
+writes those exact limits into its generated policy instead of the looser
+600 s / 32,768-token development values, so local scenario runs cannot exceed
+the approved budget by construction. A copy of the deployed policy is kept at
+the ignored `.kilo/atg-demo-policy-inkling.json`; the stale
+`.kilo/local-generation-policy` names an unrelated development model and
+should not be reused without review.
+
 Generation-enabled Helm attempts exposed and fixed two startup gates: the
 optional quality-approval ConfigMap item is now conditionally rendered, and Job
 unsuspend retries API resource-version conflicts. The cluster's existing worker
