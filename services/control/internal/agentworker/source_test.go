@@ -252,6 +252,15 @@ func TestPolicyStrictDecodeAndBounds(t *testing.T) {
 	if _, err := DecodePolicy(bytes.Replace(p.raw, []byte(`"pydantic_ai"`), []byte(`"aider"`), 1)); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := DecodePolicy(bytes.Replace(p.raw, []byte(`"name":`), []byte(`"reasoning_effort":"low","name":`), 1)); err != nil {
+		t.Fatalf("low reasoning effort rejected: %v", err)
+	}
+	for _, effort := range []string{"medium", "high", "maximum"} {
+		raw := bytes.Replace(p.raw, []byte(`"name":`), []byte(`"reasoning_effort":"`+effort+`","name":`), 1)
+		if _, err := DecodePolicy(raw); err == nil {
+			t.Fatalf("reasoning effort %q accepted", effort)
+		}
+	}
 }
 
 func TestRepositoryDiscoveryPolicyRejectsCuratedSourceFileLists(t *testing.T) {
