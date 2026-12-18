@@ -566,6 +566,54 @@ Remaining follow-ups when work resumes: merge-or-reject decision on MR 2
 lab profile, and the CVE-scenario sequence (driver-type oracle derivation,
 evidence-level objective, Inkling 2 Small) on top of the now-proven binding.
 
+### CVE-2022-40152 positive scenario validated (2026-12-18)
+
+The good-CVE sequence is proven end to end in the compose harness with Inkling
+2 Small. Run
+`testgen-run-252facd00199c26f17cf802752f03486` (automatic attributed review,
+one generation attempt) admitted the evidence-level
+`tssc`-style vulnerability objective — canonical CVE record plus probed
+remediation evidence, no prescribed mechanism — and the driver-type
+enforcement derived the differential oracle at the plan gate ("Approved Plan
+expects: base fail, candidate pass"). Focused execution verified the oracle:
+the base (`83b6f931...`, woodstox-core 6.0.3) fails the generated
+`WoodstoxDtdDepthLimitTest#shouldRejectDtdContentModelBeyondMaxDepth` by
+assertion because the affected parser accepts a DTD content model nested
+beyond the fixed version's `P_MAX_DTD_DEPTH` limit, and the candidate
+(`518440bd...`, woodstox-core 6.4.0) passes because it rejects the same
+bounded input with the named depth-limit error. Final verification: base 7
+passed plus the expected assertion failure, candidate 8 passed; 39 verified
+artifacts; patch `sha256:ba8de430...`, result manifest
+`sha256:786e1ffa...`. The bundle is retained at
+`results/woodstox-cve-40152/1797554761420/`.
+
+The derivation chain honors the design split: the objective carries evidence
+and outcome-level acceptance only; Analyze mapped the evidence to repository
+facts; Plan declared the discriminating oracle (reviewed); Code produced the
+bounded test; the deterministic driver-type check rejected any
+non-discriminating plan before execution. The observed behavioral distinction
+(6.0.3 accepts arbitrary DTD content-model nesting; 6.4.0 enforces the
+500-level `P_MAX_DTD_DEPTH` limit) was grounded by a direct bounded probe of
+both artifacts from Maven Central, recorded in the scenario context as
+remediation evidence with its basis.
+
+Model-compliance fixes this work forced (all within the approved budget; the
+8,192-token, 2-request, 120-second limits are unchanged): the generation
+task protocol accepts the source `driver_type` and
+`reasoning_effort: low`; one structured-output self-correction request per
+phase is enabled from the existing request budget; the analysis summary bound
+was recalibrated to 4,096 bytes (the v17 512-character summary caused
+systematic Inkling rejections); and one limitations slot is reserved for the
+worker's review marker (a model filling the previous bound caused a
+deterministic post-append overflow). Retained failed bundles under
+`results/woodstox-cve-40152/` document the fail-closed behavior of every
+rejected attempt.
+
+Follow-ups when work resumes: the negative CVE scenarios (rejected
+CVE-2022-40153..56 advisories, misattributed components, disputed claims)
+against the same driver-type admission logic, and the TSSC-target CVE run,
+which needs the request-pinned source contract extended to pair profiles.
+
 ### Model switch to Inkling 2 Small (2026-12-17, post-maintenance)
 
 Per the user's direction, future demo runs on the deployed instance use
