@@ -21,7 +21,7 @@ from .protocol import (
 )
 
 EXPECTED_VERSIONS = {"pydantic_ai": ("pydantic-ai-slim", "2.68.0"), "aider": ("aider-chat", "0.86.2")}
-PROMPT_VERSION = "generation-stage-v17"
+PROMPT_VERSION = "generation-stage-v18"
 AIDER_LIMITATION = "hard_request_token_and_shell_safety_limits_unverified"
 INSTRUCTIONS = (
     "Produce only the requested typed generation-stage response envelope. Use status "

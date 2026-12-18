@@ -140,7 +140,7 @@ class PydanticSDKTests(unittest.TestCase):
                     self.assertIn('"maxItems": 4', schema)
                     self.assertIn('"maxItems": 2', schema)
                     self.assertIn('"maxLength": 256', schema)
-                    self.assertIn('"maxLength": 512', schema)
+                    self.assertIn('"maxLength": 1024', schema)
                 elif phase == "code":
                     schema = json.dumps(payload["tools"][0]["function"]["parameters"])
                     self.assertIn('"maxItems": 2', schema)
