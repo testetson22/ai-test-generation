@@ -116,6 +116,7 @@ const (
 type Request struct {
 	RepositoryURL       string             `json:"repository_url"`
 	Revision            string             `json:"revision"`
+	CandidateRevision   string             `json:"candidate_revision,omitempty"`
 	BaseBranch          string             `json:"base_branch"`
 	IssueIID            string             `json:"issue_iid,omitempty"`
 	Subdirectory        string             `json:"subdirectory"`
@@ -220,6 +221,7 @@ func NewRun(runID, idempotencyKey string, request Request, maxAttempts int, now 
 
 func newRunSeed(runID, idempotencyKey string, request Request, maxAttempts int, now time.Time) (Run, error) {
 	request.Revision = strings.ToLower(request.Revision)
+	request.CandidateRevision = strings.ToLower(request.CandidateRevision)
 	if err := request.Validate(); err != nil {
 		return Run{}, err
 	}
@@ -271,6 +273,9 @@ func (r Request) Validate() error {
 	}
 	if !commitPattern.MatchString(r.Revision) {
 		return fmt.Errorf("%w: revision must be an immutable Git commit", ErrInvalidRequest)
+	}
+	if r.CandidateRevision != "" && (!commitPattern.MatchString(r.CandidateRevision) || strings.EqualFold(r.CandidateRevision, r.Revision)) {
+		return fmt.Errorf("%w: candidate revision must be a distinct immutable Git commit", ErrInvalidRequest)
 	}
 	if !validBranch(r.BaseBranch) {
 		return fmt.Errorf("%w: base branch is invalid", ErrInvalidRequest)

@@ -351,6 +351,37 @@ func TestCanonicalAdmissionAcceptsIssueLinkageAndRequestPinnedRevision(t *testin
 	}
 }
 
+func TestRequestPinnedPairBindsBothRequestRevisions(t *testing.T) {
+	f := newGenerationReviewTestAPI(t)
+	f.api.Config.AdmissionPrincipal = testgenflow.AdmissionPrincipal{RequesterID: "local-operator", TenantID: "demo-team", AuthorizationRef: "local-test-policy"}
+	f.api.Config.RequestPinnedSource = true
+	f.api.Config.RequestPinnedPairs = true
+	token := f.api.Config.BearerToken
+	objective := `"canonical_objective":{"contract":"atg.objective","version":"1.0","objective_id":"objective-request-pinned-pair","statement":"Verify the request-bound differential subjects","kind":"security","priority":"high","acceptance":["The derived test fails on the base and passes on the candidate"],"evidence_refs":[],"driver_type":"vulnerability"}`
+	create := func(body, key string) *httptest.ResponseRecorder {
+		return testGenerationRequest(f.handler, http.MethodPost, "/test-generation-runs", body, key, token)
+	}
+	base, candidate := strings.Repeat("e", 40), strings.Repeat("f", 40)
+	if response := create(`{`+objective+`,"revision":"`+base+`","requested_capabilities":["local-test-generation"]}`, "pair-missing-candidate"); response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "candidate_revision_required") {
+		t.Fatalf("pair deployment accepted a base-only request: %d %s", response.Code, response.Body.String())
+	}
+	response := create(`{`+objective+`,"revision":"`+base+`","candidate_revision":"`+candidate+`","requested_capabilities":["local-test-generation"]}`, "pair-bound")
+	var body TestGenerationResponse
+	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil || response.Code != http.StatusCreated {
+		t.Fatalf("request-pinned pair status = %d %s (%v)", response.Code, response.Body.String(), err)
+	}
+	if body.Run.Request.Revision != base || body.Run.Request.CandidateRevision != candidate {
+		t.Fatalf("pair run lost its request subjects: %#v", body.Run.Request)
+	}
+	if response := create(`{`+objective+`,"revision":"`+base+`","candidate_revision":"`+base+`","requested_capabilities":["local-test-generation"]}`, "pair-equal-subjects"); response.Code != http.StatusBadRequest {
+		t.Fatalf("pair deployment accepted identical subjects: %d %s", response.Code, response.Body.String())
+	}
+	f.api.Config.RequestPinnedPairs = false
+	if response := create(`{`+objective+`,"revision":"`+base+`","candidate_revision":"`+candidate+`","requested_capabilities":["local-test-generation"]}`, "single-rejects-candidate"); response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), "unsupported_candidate_revision") {
+		t.Fatalf("single-revision deployment accepted a candidate revision: %d %s", response.Code, response.Body.String())
+	}
+}
+
 func TestGenerationReviewIdentityIsServerOwnedAndPlanApprovalResumesRun(t *testing.T) {
 	f := newGenerationReviewTestAPI(t)
 	run := f.planCheckpoint(t)
