@@ -657,6 +657,50 @@ evidence while the target run waits for a fast window. The lab deployment config
 `deploy/lab/ocp-edge94/` with its deployment procedure and known constraints;
 the Git-ignored `.kilo/` copies are scratch.
 
+### TSSC-target CVE flow validated end to end (2026-12-18)
+
+The remaining blockers were two infrastructure drifts, both found through
+retained evidence. First, the EnMaaS gateway addresses rotated (a ROSA
+route): the model egress allow-list still held the old IPs, so every model
+call hung until the phase timeout — fixed by adding the current addresses
+(`3.231.238.169`, `98.84.184.229`) to the model egress rules; the tracked lab
+values carry all four known addresses. Second, the Maven worker's generated
+settings.xml mirrored everything to Maven Central (`<mirrorOf>*</mirrorOf>`),
+so the candidate build never consulted the project's Lightwell remediation
+repository and could not resolve `woodstox-core:6.0.3.rhlw-00001`; the mirror
+now excludes the project repository id (`*,!lightwell-remediated`),
+preserving Central pinning for everything else. After the worker image
+rotation and digest re-binding, the full flow completed.
+
+Run `testgen-run-8cc550d4884f9360d6ff6ea5ef245235` (GitLab issue 9): the
+request-pinned differential bound the actual TSSC checkout as base
+(`8d08ccff...`) and the remediation branch head as candidate
+(`10c07596538f...`), with the canonical CVE objective
+(`driver_type: vulnerability`) and the probed remediation evidence as
+context. The first focused attempt failed on the candidate (the Maven mirror
+defect); the run repaired generation and the accepted second attempt
+verified the oracle: focused and final verification both show **base failed
+by assertion, candidate passed** — the affected parser accepts the deeply
+nested DTD content model while the Lightwell backport enforces the recursion
+limit. The completed run produced test-only patch
+`sha256:f9fb12b5bd2a41e176a0c14fe2ddc5118e50f36263fe9a1f31ba485e5c9e0c1e`
+adding `StatementImportDtdDepthTest.java` (test artifact
+`sha256:193b3a37cf888e119cacd32d1fb9b5249afc463b0a8e8a97f334b67e131b0572`,
+result manifest
+`sha256:8749c888071cfeeb196a76715ab7a0040d5400db2f45211454ab6fa7c2e666d5`,
+`cleanup_confirmed: true`, accepted attempt 2). The consumer pipeline
+re-ran the unit suite on the fixed tree and opened GitLab MR !3
+(`ai-tests/generated-1797623746` -> main, referencing issue 9) carrying both
+the dependency bump to `6.0.3.rhlw-00001` and the generated reproducer —
+the fix-plus-reproducer MR semantics the demo story requires.
+
+With this, the FLPATH-5195 acceptance evidence under the agreed CVE framing
+is complete: the wiring (MR 2), the compose capability differential, and the
+TSSC-target CVE differential all passed with retained evidence. Remaining
+housekeeping: the MR merge-or-reject decisions (MRs 2 and 3 are human
+review), the ticket acceptance-criteria update, the use-case concern matrix,
+and the parked negative-validation scenarios.
+
 Per the user's direction, future demo runs on the deployed instance use
 Inkling 2 Small via EnMaaS. The exact model identifier
 `rits/thinkingmachines/Inkling-2-Small` was pinned from the endpoint's
