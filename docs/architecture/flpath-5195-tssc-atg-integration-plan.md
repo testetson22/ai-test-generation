@@ -622,7 +622,39 @@ CVE-2022-40153..56 advisories, misattributed components, disputed claims)
 against the same driver-type admission logic, and the TSSC-target CVE run,
 which needs the request-pinned source contract extended to pair profiles.
 
-### Model switch to Inkling 2 Small (2026-12-17, post-maintenance)
+### TSSC-target CVE run diagnosis (2026-12-18, second session)
+
+The empty-diagnostic blocker is solved. A compose lane for the never-executed
+combination was added first (request-pinned mode wired into the local
+development controller via `ATG_LOCAL_REQUEST_PINNED_SOURCE`, the verifier
+gained `--revision`/`--candidate-revision`, and a
+`woodstox-cve-40152-request-pinned` scenario cell runs the full differential
+against the request-carried subjects). That scenario **passed end to end**
+(`testgen-run-a2a4bc17d31074943dd0df0c5b238eae`: base 0 passed / 1 failed by
+assertion as expected, candidate passed, one attempt), proving the
+request-pinned pair seam is correct. Operation failures are now logged on the
+controller, which identified the OCP-specific root cause precisely:
+`artifact exceeds configured size limit` from
+`inspectArchiveSelected`, which rejects a repository whose matching
+discovery files exceed `max_files` rather than truncating. The TSSC tree has
+77 matching files (51 main, 25 test, pom); the profile's 64-file cap (set to
+cut model latency) overflowed it. The cap is now 96 and the OCP task build
+passes.
+
+What remains is not a code defect: the 77-file task carries ~195 KB of source
+(~85K input tokens), and a single Inkling prefill on the current OCP-to-EnMaaS
+path exceeds the approved 120-second phase budget — three consecutive attempts
+were killed at exactly the entrypoint timeout (`exit_code: 124`, result
+discarded as invalid per the fail-closed design). A single call completed
+within budget earlier the same day (`testgen-run-9c2070ce`, requests=1), so the
+constraint is endpoint latency, not prompt shape. The deployed policy is set
+to one request per phase so attempts cannot overrun via retries; each attempt
+now fails cleanly and cheaply. Options from here: retry when EnMaaS is
+responsive, revisit the phase budget (which requires new approval — the 120 s
+cap is recorded as hard), or accept the compose differential as the capability
+evidence while the target run waits for a fast window. The `.kilo` profile
+(max_files 96) and policy (max_requests 1) copies reflect the deployed
+configmap.
 
 Per the user's direction, future demo runs on the deployed instance use
 Inkling 2 Small via EnMaaS. The exact model identifier
