@@ -13,9 +13,15 @@ may lag.
 - `profile.json` — the execution profile loaded into ConfigMap
   `atg-testgen-config` (`profile.json` key): `ssc-java17-maven@1.0.10`,
   request-pinned differential against the TSSC GitLab project.
-- `policy.json` — the generation policy loaded into the same ConfigMap
-  (`policy.json` key): Inkling 2 Small via EnMaaS, `reasoning_effort: low`,
-  one request per phase.
+- The generation policy is environment-neutral and lives at
+  `deploy/policies/generation-enmaas-inkling.json`: EnMaaS + Inkling 2 Small
+  (`reasoning_effort: low`), the approved budget (120 s per phase, at most 2
+  requests per phase, 8,192 output tokens), loaded into the same ConfigMap
+  (`policy.json` key). Two couplings apply when reusing it elsewhere: the
+  policy's schema/context mode must match the profile's discovery mode
+  (schema 2 with discovery, as here), and the deployment's egress rules must
+  be able to reach the model endpoint — the allow-list IPs for EnMaaS live
+  in `values.yaml` and rotate with its ROSA route.
 
 ## Deploying
 
@@ -24,7 +30,7 @@ may lag.
 kubectl -n atg-demo-flpath-5195 get configmap atg-testgen-config -o json \
   | python3 -c "import json,sys; cm=json.load(sys.stdin); \
     cm['data']['profile.json']=open('profile.json').read(); \
-    cm['data']['policy.json']=open('policy.json').read(); json.dump(cm,sys.stdout)" \
+    cm['data']['policy.json']=open('../policies/generation-enmaas-inkling.json').read(); json.dump(cm,sys.stdout)" \
   | kubectl apply -f -
 
 # 2. Upgrade the release.
