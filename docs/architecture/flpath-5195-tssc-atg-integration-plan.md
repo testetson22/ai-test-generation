@@ -693,6 +693,54 @@ housekeeping: the MR merge-or-reject decisions (MRs 2 and 3 are human
 review), the ticket acceptance-criteria update, the use-case concern matrix,
 and the parked negative-validation scenarios.
 
+### Follow-on design record: candidate modes for vulnerability runs (2026-12-18)
+
+An emerging product flow asks for VPE evidence in, generation on the base,
+base execution confirming the reproduction, external remediation, then
+candidate execution confirming the fix — with the candidate materializing
+after generation. Today's contract requires both subjects at admission, so
+this record captures the agreed design direction for the follow-on ticket.
+
+**Three candidate modes, sharing all downstream machinery** (pair focused
+execution, driver-type oracle enforcement, manifest binding); they differ
+only in how the candidate commit enters the run:
+
+1. `request_carried` — **proven**. Both subjects ride the request
+   (request-pinned pair); this is the flow validated by run
+   `testgen-run-8cc550d4...` and MR !3.
+2. `gated` — a new lifecycle stage after base-focused execution: the run
+   enters `awaiting_candidate` (structurally a review gate) and a new API
+   action submits the candidate revision, digest-bound like a review
+   decision. Pair focused/oracle enforcement runs after resume. Sized like
+   the request-pinned pair extension. Without it, the flow decomposes into
+   two runs (single-revision generation with retained failing-test evidence,
+   then artifact-input execution of the carried test artifact against the
+   candidate) at the cost of a first-class "reproduction confirmed" outcome
+   and cross-run provenance held by the orchestrator rather than ATG.
+3. `derived` — ATG constructs the candidate in-loop after base verification,
+   from a deterministic remediation recipe (bump coordinate to the VPE fixed
+   version, with repository provenance). **Scope guard: deterministic version
+   bumps only; model-generated code fixes are a different capability and do
+   not ride this contract.** The derived commit is an execution subject, not
+   a deliverable — the patch-only contract is untouched. Determinism is what
+   makes the identity binding meaningful: the derived commit is reproducible
+   from (base, recipe), giving a manifest digest chain at least as strong as
+   an externally carried candidate. Open boundary question: ATG gains a write
+   capability to the target repo, requiring a fenced branch namespace
+   (never main, cleanup policy) or archive-only candidates, plus the handoff
+   semantics — the derived branch becomes the remediation MR's source, or
+   the external remediation lands a byte-identical commit.
+
+For the TSSC demo the request-carried external candidate stays the faithful
+story (remediation is the demo's own pipeline); derived mode serves the
+standalone product flow that closes the VPE loop without external waits.
+
+**Run-to-MR record:** MR !1 is the legacy pipeline (issue 7, no ATG run);
+MR !2 binds `testgen-run-43e34fe2...` (issue 8, coverage driver); MR !3 binds
+`testgen-run-8cc550d4...` (issue 9, the CVE differential). Runs carry
+`pr_url`; the consumer should verify the linkage rather than relying on
+convention.
+
 Per the user's direction, future demo runs on the deployed instance use
 Inkling 2 Small via EnMaaS. The exact model identifier
 `rits/thinkingmachines/Inkling-2-Small` was pinned from the endpoint's
