@@ -125,7 +125,10 @@ set +e
     git archive --format=tar.gz "$source_commit" > /work/out/source.tar.gz
   fi
   { java -version; mvn -version; git --version; uname -sm; } > /work/out/toolchain 2>&1
-  printf '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"><localRepository>/work/m2</localRepository><mirrors><mirror><id>public-central</id><mirrorOf>*</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>\n' > /work/settings.xml
+  # Mirror everything to Maven Central except repositories the project pom
+  # declares by id; a remediation branch may pin a vendor repository (for
+  # example the Lightwell backport artifacts) that must be honored as-is.
+  printf '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"><localRepository>/work/m2</localRepository><mirrors><mirror><id>public-central</id><mirrorOf>*,!lightwell-remediated</mirrorOf><url>https://repo.maven.apache.org/maven2</url></mirror></mirrors></settings>\n' > /work/settings.xml
   if test "$phase" != source; then
     # Fresh checkout every operation, with no Maven cache or shared volume.
     if test "$phase" != package; then IFS= read -r _ < /work/input; fi
