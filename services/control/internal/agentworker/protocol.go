@@ -21,7 +21,7 @@ const (
 	maxAnalysisCitations    = 2
 	maxAnalysisItems        = 4
 	maxAnalysisTextBytes    = 1024
-	maxAnalysisSummaryBytes = 2048
+	maxAnalysisSummaryBytes = 4096
 )
 
 type Prior struct {
