@@ -61,6 +61,7 @@ func (o *operations) execute(ctx context.Context, key, kind string, input any, c
 		if errors.Is(err, testgenflow.ErrWorkPending) {
 			return err
 		}
+		o.service.config.Logger.Error("worker operation failed", "run_id", o.claim.RunID, "kind", kind, "error", err.Error())
 		state := "failed"
 		var failure *testgenflow.WorkerFailure
 		if errors.As(err, &failure) && failure.OutcomeUnknown {

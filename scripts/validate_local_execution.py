@@ -579,6 +579,8 @@ def main() -> int:
     objective_group.add_argument("--canonical-objective", type=Path,
                                  help="reviewed atg.objective JSON for submitting or observing a live admission run")
     parser.add_argument("--context-input", type=Path, help="optional JSON context file for a new live-model run")
+    parser.add_argument("--revision", help="immutable base revision carried by a request-pinned run")
+    parser.add_argument("--candidate-revision", help="immutable candidate revision carried by a request-pinned differential run")
     parser.add_argument("--require-review-mode", choices=("manual", "automatic"),
                         help="refuse a new live submission unless the service uses this review mode")
     parser.add_argument("--walkthrough-events", action="store_true", help=argparse.SUPPRESS)
@@ -615,6 +617,14 @@ def main() -> int:
         if args.live_model:
             payload = ({"canonical_objective": canonical, "requested_capabilities": ["local-test-generation"]}
                        if canonical is not None else {"objective": args.objective})
+            if args.revision:
+                require(re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}", args.revision) is not None,
+                        "requested revision must be an immutable commit")
+                payload["revision"] = args.revision
+            if args.candidate_revision:
+                require(args.revision and args.candidate_revision != args.revision,
+                        "candidate revision requires a distinct base revision")
+                payload["candidate_revision"] = args.candidate_revision
             if args.require_review_mode:
                 payload["required_review_mode"] = args.require_review_mode
             if args.context_input:
@@ -640,6 +650,12 @@ def main() -> int:
                     rejection = None
                 if isinstance(rejection, dict) and rejection.get("error") == "required_review_mode_mismatch":
                     raise ValueError(f"configured service does not use required {args.require_review_mode} review mode; no run submitted") from None
+            if exc.code == 400:
+                try:
+                    detail = exc.read(4096).decode("utf-8", "replace")[:400]
+                except (ValueError, OSError):
+                    detail = "<unavailable>"
+                raise ValueError(f"run submission rejected (400): {detail}") from exc
             raise
         run_id = created["run"]["run_id"]
         if canonical is not None:
