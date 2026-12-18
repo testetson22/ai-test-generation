@@ -226,8 +226,8 @@ def validate_task(raw: bytes, expected_digest: str | None = None) -> tuple[dict,
         raise ProtocolError("unknown_provider")
     _url(model["endpoint"])
     _text(model["name"], 256, ID)
-    for setting, supported in (("service_tier", "flex"), ("reasoning_effort", "none")):
-        if setting in model and (task["harness"] != "pydantic_ai" or model[setting] != supported):
+    for setting, supported in (("service_tier", ("flex",)), ("reasoning_effort", ("none", "low"))):
+        if setting in model and (task["harness"] != "pydantic_ai" or model[setting] not in supported):
             raise ProtocolError("unsupported_model_settings")
     limits = _object(task["limits"], set(LIMITS))
     for name, bounds in LIMITS.items():
