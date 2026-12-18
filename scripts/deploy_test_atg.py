@@ -107,8 +107,8 @@ def options(argv=None):
                     or model.keys() - {"endpoint", "name", "service_tier", "reasoning_effort"}
                     or any(not isinstance(value, str) or not value for value in model.values())):
                 p.error("model config requires endpoint and name, with optional service_tier and reasoning_effort; no credentials")
-            if model.get("service_tier", "flex") != "flex" or model.get("reasoning_effort", "none") != "none":
-                p.error("supported explicit model settings are service_tier=flex and reasoning_effort=none")
+            if model.get("service_tier", "flex") != "flex" or model.get("reasoning_effort", "none") not in ("none", "low"):
+                p.error("supported explicit model settings are service_tier=flex and reasoning_effort of none or low")
         a.model_endpoint = a.model_endpoint if a.model_endpoint is not None else os.getenv("ATG_MODEL_ENDPOINT", model.get("endpoint"))
         a.model_id = a.model_id if a.model_id is not None else os.getenv("ATG_MODEL_ID", model.get("name"))
         a.maven_image = a.maven_image if a.maven_image is not None else "localhost/atg-java17-maven-v3:local"
