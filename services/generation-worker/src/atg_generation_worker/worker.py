@@ -116,6 +116,9 @@ def run_task(raw: bytes, *, expected_digest: str | None = None, allow_model_call
             result.update(status="failed", output={}, retryable=False,
                           diagnostic=f"harness_failed:{error.category}; live_integration_not_verified")
         except Exception as error:
+            import os as _os
+            if _os.environ.get("ATG_DEBUG_RERAISE"):
+                raise
             status_code = getattr(error, "status_code", None)
             http_status = f":http_{status_code}" if type(status_code) is int and 400 <= status_code <= 599 else ""
             diagnostic = f"harness_failed:{type(error).__name__}{http_status}; live_integration_not_verified"
