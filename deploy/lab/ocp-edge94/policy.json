@@ -1,0 +1,18 @@
+{
+  "schema_version": "2",
+  "harness": "pydantic_ai",
+  "model": {
+    "provider": "openai_compatible",
+    "endpoint": "https://api.enmaas.devshift.net/v1",
+    "name": "rits/thinkingmachines/Inkling-2-Small",
+    "reasoning_effort": "low"
+  },
+  "limits": {
+    "timeout_seconds": 120,
+    "max_output_bytes": 262144,
+    "max_context_bytes": 262144,
+    "max_requests": 1,
+    "max_output_tokens": 8192
+  },
+  "network_policy": "public-egress-development"
+}

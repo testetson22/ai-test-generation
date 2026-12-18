@@ -652,9 +652,10 @@ to one request per phase so attempts cannot overrun via retries; each attempt
 now fails cleanly and cheaply. Options from here: retry when EnMaaS is
 responsive, revisit the phase budget (which requires new approval — the 120 s
 cap is recorded as hard), or accept the compose differential as the capability
-evidence while the target run waits for a fast window. The `.kilo` profile
-(max_files 96) and policy (max_requests 1) copies reflect the deployed
-configmap.
+evidence while the target run waits for a fast window. The lab deployment configuration (Helm values, the GitLab pair profile at
+`max_files` 96, and the one-request Inkling policy) is now tracked under
+`deploy/lab/ocp-edge94/` with its deployment procedure and known constraints;
+the Git-ignored `.kilo/` copies are scratch.
 
 Per the user's direction, future demo runs on the deployed instance use
 Inkling 2 Small via EnMaaS. The exact model identifier
