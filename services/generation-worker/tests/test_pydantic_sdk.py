@@ -141,11 +141,14 @@ class PydanticSDKTests(unittest.TestCase):
                     self.assertIn('"maxItems": 2', schema)
                     self.assertIn('"maxLength": 256', schema)
                     self.assertIn('"maxLength": 1024', schema)
+                    # One limitations slot is reserved for the worker's review limitation.
+                    self.assertIn('"maxItems": 3', schema)
                 elif phase == "code":
                     schema = json.dumps(payload["tools"][0]["function"]["parameters"])
                     self.assertIn('"maxItems": 2', schema)
                     self.assertIn('"maxItems": 8', schema)
                     self.assertIn('"maxItems": 16', schema)
+                    self.assertIn('"maxItems": 7', schema)
                     self.assertIn('"maxLength": 4096', schema)
                     self.assertIn('"maxLength": 240', schema)
                     self.assertIn('"maxLength": 1024', schema)

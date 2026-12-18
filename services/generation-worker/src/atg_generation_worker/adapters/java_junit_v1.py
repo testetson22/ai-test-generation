@@ -82,7 +82,9 @@ class JavaJUnitV1Adapter:
                 raise ValueError("Code output bounds require Pydantic Field")
             code_text = Annotated[str, field(min_length=1, max_length=MAX_CODE_TEXT_CHARS)]
             code_summary = Annotated[str, field(min_length=1, max_length=MAX_CODE_SUMMARY_CHARS)]
-            code_limitations = Annotated[list[code_text], field(max_length=MAX_CODE_LIMITATIONS)]
+            # The worker appends its own review limitation after the model
+            # responds; reserve that slot within the protocol bound.
+            code_limitations = Annotated[list[code_text], field(max_length=MAX_CODE_LIMITATIONS - 1)]
             file_path = Annotated[str, field(min_length=1, max_length=240)]
             file_content = Annotated[str, field(min_length=1, max_length=MAX_CODE_FILE_CHARS)]
             generated_file = create_model("JavaJUnitGeneratedFile", __config__=config,

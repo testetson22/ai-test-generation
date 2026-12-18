@@ -194,6 +194,9 @@ class PydanticAIHarness:
             analysis_optional_text = Annotated[str, Field(max_length=MAX_ANALYSIS_TEXT_BYTES // 4)]
             analysis_summary = Annotated[str, Field(min_length=1, max_length=MAX_ANALYSIS_SUMMARY_BYTES // 4)]
             analysis_strings = Annotated[list[analysis_text], Field(max_length=MAX_ANALYSIS_ITEMS)]
+            # The worker appends its own review limitation after the model responds;
+            # reserve that slot so the final list stays within the protocol bound.
+            analysis_limitations = Annotated[list[analysis_text], Field(max_length=MAX_ANALYSIS_ITEMS - 1)]
             analysis_refs = Annotated[list[int], Field(max_length=MAX_ANALYSIS_FACTS)]
             fields = {}
             if "comparison_mode" in task["source"]:
@@ -212,7 +215,7 @@ class PydanticAIHarness:
                 fields["finding"] = (finding | None, None)
             analysis_facts = Annotated[list[fact], Field(max_length=MAX_ANALYSIS_FACTS)]
             output_type = create_model("GenerationOutput", __config__=config, summary=(analysis_summary, ...),
-                                       limitations=(analysis_strings, ...), facts=(analysis_facts, ...),
+                                       limitations=(analysis_limitations, ...), facts=(analysis_facts, ...),
                                        gaps=(analysis_strings, ...), **fields)
         else:
             fields = {}
