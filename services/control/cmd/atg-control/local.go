@@ -80,7 +80,8 @@ func newLocalRuntime(ctx context.Context, getenv func(string) string, logger *sl
 	if err != nil {
 		return nil, fmt.Errorf("open local development artifacts: %w", err)
 	}
-	worker, err := localworker.New(localworker.Config{Engine: getenv("ATG_LOCAL_ENGINE"), Image: getenv("ATG_LOCAL_IMAGE"), Profile: profile, Artifacts: files})
+	requestPinned := strings.TrimSpace(getenv("ATG_LOCAL_REQUEST_PINNED_SOURCE")) == "true"
+	worker, err := localworker.New(localworker.Config{Engine: getenv("ATG_LOCAL_ENGINE"), Image: getenv("ATG_LOCAL_IMAGE"), Profile: profile, Artifacts: files, RequestPinnedSource: requestPinned})
 	if err == nil {
 		err = worker.Ready(ctx)
 	}
@@ -94,6 +95,7 @@ func newLocalRuntime(ctx context.Context, getenv func(string) string, logger *sl
 	var phaseAdapter javajunit.Adapter
 	apiConfig := httpapi.TestGenerationConfig{
 		BearerToken: token, RepositoryURL: profile.RepositoryURL, PinnedRevision: profile.Commit,
+		RequestPinnedSource: requestPinned, RequestPinnedPairs: requestPinned && profile.ExecutionPair != nil,
 		DefaultBaseBranch: "main", Subdirectory: profile.Subdirectory, ProfileID: profile.ID,
 		ProfileVersion: profile.Version, ProfileDigest: worker.ProfileDigest(), MaxAttempts: settings.attempts,
 		InputMode: settings.mode, CompletionMode: testgenflow.CompletionModePatchOnly, AdmissionPrincipal: admissionPrincipal,
@@ -104,7 +106,7 @@ func newLocalRuntime(ctx context.Context, getenv func(string) string, logger *sl
 			files.Close()
 			return nil, errors.New("generation requires the adapter selected by the approved execution profile")
 		}
-		generator, err := agentworker.New(agentworker.Config{Engine: getenv("ATG_LOCAL_ENGINE"), Image: settings.image, OutputAdapterID: profile.GenerationAdapter, Policy: generationPolicy, PhaseOutput: phaseAdapter, Artifacts: files, SourceEvidence: worker.RunEvidence, CredentialFile: settings.credentialFile, AllowModelCalls: true})
+		generator, err := agentworker.New(agentworker.Config{Engine: getenv("ATG_LOCAL_ENGINE"), Image: settings.image, OutputAdapterID: profile.GenerationAdapter, Policy: generationPolicy, PhaseOutput: phaseAdapter, Artifacts: files, SourceEvidence: worker.RunEvidence, CredentialFile: settings.credentialFile, AllowModelCalls: true, RequestPinnedSource: requestPinned})
 		if err == nil {
 			err = generator.Ready(ctx)
 		}

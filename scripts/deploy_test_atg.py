@@ -50,6 +50,7 @@ class Scenario:
     context: str | None = None
     required_review_mode: str | None = None
     differential_test_limit: int | None = None
+    request_pinned: bool = False
 
 
 SCENARIOS = {
@@ -66,6 +67,9 @@ SCENARIOS = {
                                   "woodstox-inventory-context.json", required_review_mode="manual"),
     "woodstox-cve-40152": Scenario("profile-unit-pair-cve-online.json", "woodstox-cve-40152-objective.json",
                                    "woodstox-cve-40152-context.json", differential_test_limit=1),
+    "woodstox-cve-40152-request-pinned": Scenario("profile-unit-pair-cve-online.json", "woodstox-cve-40152-objective.json",
+                                                  "woodstox-cve-40152-context.json", differential_test_limit=1,
+                                                  request_pinned=True),
 }
 
 
@@ -258,6 +262,12 @@ def verify_run(a, work, profile, objective, context, env, client, state, credent
                "--output", str(work / "summary.json"), "--timeout-seconds", str(a.timeout_seconds)]
     if context:
         command.extend(("--context-input", str(work / context)))
+    scenario = SCENARIOS[a.scenario]
+    if scenario.request_pinned:
+        profile_document = json.loads((work / profile).read_text())
+        command.extend(("--revision", profile_document["commit"]))
+        if profile_document.get("execution_pair"):
+            command.extend(("--candidate-revision", profile_document["execution_pair"]["candidate_commit"]))
     if a.verbose:
         command.append("--walkthrough-events")
     required_review_mode = SCENARIOS[a.scenario].required_review_mode
@@ -642,6 +652,7 @@ def run_demo(a, work, begin_cleanup):
                            ATG_ARTIFACT_ROOT=str(work / "artifacts"), ATG_LOCAL_PROFILE=str(work / profile),
                            ATG_LOCAL_ENGINE="podman", ATG_LOCAL_IMAGE=a.maven_image, ATG_DEVELOPMENT_BEARER_TOKEN=token,
                            ATG_LOCAL_INPUT_MODE="model_generation", ATG_ALLOW_MODEL_CALLS="true",
+                           ATG_LOCAL_REQUEST_PINNED_SOURCE="true" if SCENARIOS[a.scenario].request_pinned else "",
                            ATG_GENERATION_POLICY=str(work / "policy.json"), ATG_GENERATION_IMAGE=a.generation_image,
                            ATG_GENERATION_CREDENTIAL_FILE=str(work / "model-key"), ATG_GENERATION_MAX_ATTEMPTS=a.max_attempts,
                            ATG_GENERATION_REVIEW_GATE_MODE=a.review, ATG_DEVELOPMENT_REVIEWER_ID=os.getenv(
