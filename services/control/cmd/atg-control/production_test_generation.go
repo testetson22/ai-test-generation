@@ -264,6 +264,7 @@ func newProductionTestGeneration(ctx context.Context, getenv func(string) string
 	apiConfig := httpapi.TestGenerationConfig{
 		BearerToken: config.bearerToken, RepositoryURL: profile.RepositoryURL, PinnedRevision: profile.Commit,
 		RequestPinnedSource: config.requestPinnedSource,
+		RequestPinnedPairs:  config.requestPinnedSource && profile.ExecutionPair != nil,
 		DefaultBaseBranch:   getenv("ATG_TESTGEN_BASE_BRANCH"), Subdirectory: profile.Subdirectory,
 		ProfileID: profile.ID, ProfileVersion: profile.Version, ProfileDigest: worker.ProfileDigest(),
 		MaxAttempts: config.maxAttempts, InputMode: testgenflow.InputModeModelGeneration,

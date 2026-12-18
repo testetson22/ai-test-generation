@@ -890,8 +890,35 @@ func TestRequestPinnedSourceBinding(t *testing.T) {
 	if err := w.validateRequest(r); err == nil {
 		t.Fatal("request-pinned validation accepted commit signature verification outside the supported profile")
 	}
-	if _, err := New(Config{Profile: pairProfile(t), Artifacts: s, RequestPinnedSource: true}); err == nil {
-		t.Fatal("request-pinned source accepted a differential pair profile")
+	r.Request.VerifyCommit = false
+	pairWorker, err := New(Config{Profile: pairProfile(t), Artifacts: s, RequestPinnedSource: true})
+	if err != nil {
+		t.Fatalf("request-pinned pair profile rejected at construction: %v", err)
+	}
+	pairWorker.imageID = "sha256:" + strings.Repeat("b", 64)
+	if _, err = s.Put(context.Background(), pairWorker.profile.raw); err != nil {
+		t.Fatal(err)
+	}
+	boundPair, err := s.Put(context.Background(), boundProfile(pairWorker.profile, pairWorker.imageID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pairWorker.boundDigest.Store(boundPair.Digest)
+	pairRequest := testgenflow.WorkRequest{RunID: "request-pinned-pair-run", IdempotencyKey: "request-pinned-pair-run:source", Request: testgenflow.Request{RepositoryURL: SourceURL, Revision: requestCommit, BaseBranch: "main", Subdirectory: ".", ProfileID: pairWorker.profile.ID, ProfileVersion: pairWorker.profile.Version, ProfileDigest: pairWorker.ProfileDigest(), InputMode: "model_generation", CompletionMode: "patch_only"}}
+	if err := pairWorker.validateRequest(pairRequest); err == nil {
+		t.Fatal("request-pinned pair validation accepted a request without a candidate revision")
+	}
+	pairRequest.Request.CandidateRevision = strings.Repeat("f", 40)
+	if err := pairWorker.validateRequest(pairRequest); err != nil {
+		t.Fatalf("request-pinned pair validation rejected a bound request: %v", err)
+	}
+	subjects := pairWorker.executionSubjectsFor(pairRequest)
+	if len(subjects) != 2 || subjects[0].name != "base" || subjects[0].commit != requestCommit || subjects[1].name != "candidate" || subjects[1].commit != strings.Repeat("f", 40) {
+		t.Fatalf("request-pinned pair subjects = %#v", subjects)
+	}
+	pairRequest.Request.CandidateRevision = requestCommit
+	if err := pairWorker.validateRequest(pairRequest); err == nil {
+		t.Fatal("request-pinned pair validation accepted a candidate equal to the base")
 	}
 }
 

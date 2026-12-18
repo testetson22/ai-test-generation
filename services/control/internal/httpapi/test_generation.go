@@ -24,6 +24,7 @@ type TestGenerationConfig struct {
 	RepositoryURL          string
 	PinnedRevision         string
 	RequestPinnedSource    bool
+	RequestPinnedPairs     bool
 	DefaultBaseBranch      string
 	Subdirectory           string
 	ProfileID              string
@@ -62,6 +63,7 @@ type TestGenerationAPI struct {
 type StartTestGenerationRequest struct {
 	BaseBranch            string                          `json:"base_branch,omitempty"`
 	Revision              string                          `json:"revision,omitempty"`
+	CandidateRevision     string                          `json:"candidate_revision,omitempty"`
 	IssueIID              string                          `json:"issue_iid,omitempty"`
 	Subdirectory          string                          `json:"subdirectory,omitempty"`
 	VerifyCommit          bool                            `json:"verify_commit,omitempty"`
@@ -248,7 +250,17 @@ func (a *TestGenerationAPI) createRun(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		request.Revision = input.Revision
-	} else if input.Revision != "" {
+		if a.Config.RequestPinnedPairs {
+			if input.CandidateRevision == "" {
+				writeTestGenerationError(w, http.StatusBadRequest, "candidate_revision_required")
+				return
+			}
+			request.CandidateRevision = input.CandidateRevision
+		} else if input.CandidateRevision != "" {
+			writeTestGenerationError(w, http.StatusBadRequest, "unsupported_candidate_revision")
+			return
+		}
+	} else if input.Revision != "" || input.CandidateRevision != "" {
 		writeTestGenerationError(w, http.StatusBadRequest, "unsupported_revision_option")
 		return
 	}

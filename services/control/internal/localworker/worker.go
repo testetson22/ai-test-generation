@@ -70,9 +70,6 @@ func New(c Config) (*Worker, error) {
 	if err != nil {
 		return nil, err
 	}
-	if c.RequestPinnedSource && p.ExecutionPair != nil {
-		return nil, fmt.Errorf("request-pinned source requires a single-revision profile")
-	}
 	if c.Engine == "" {
 		c.Engine = "podman"
 	}
@@ -102,9 +99,12 @@ func (w *Worker) validateRequest(r testgenflow.WorkRequest) error {
 	}
 	if w.requestPinned {
 		// The profile anchors the repository origin and execution recipe; the
-		// immutable commit is carried by the request and verified against the
-		// cloned source by the worker harness and the resolved-source event.
-		if w.ProfileDigest() == "" || r.RunID == "" || r.IdempotencyKey == "" || len(r.RunID) > 256 || len(r.IdempotencyKey) > 1024 || r.Request.RepositoryURL != p.RepositoryURL || !commitSHAPattern.MatchString(r.Request.Revision) || r.Request.ProfileID != p.ID || r.Request.ProfileVersion != p.Version || r.Request.ProfileDigest != w.ProfileDigest() || r.Request.Subdirectory != p.Subdirectory || r.Request.VerifyCommit {
+		// immutable base commit is carried by the request, and a differential
+		// profile additionally requires a distinct immutable candidate commit.
+		// Both are verified against the cloned sources by the worker harness
+		// and the resolved-source event.
+		pair := p.ExecutionPair != nil
+		if w.ProfileDigest() == "" || r.RunID == "" || r.IdempotencyKey == "" || len(r.RunID) > 256 || len(r.IdempotencyKey) > 1024 || r.Request.RepositoryURL != p.RepositoryURL || !commitSHAPattern.MatchString(r.Request.Revision) || pair != (r.Request.CandidateRevision != "") || pair && (!commitSHAPattern.MatchString(r.Request.CandidateRevision) || r.Request.CandidateRevision == r.Request.Revision) || r.Request.ProfileID != p.ID || r.Request.ProfileVersion != p.Version || r.Request.ProfileDigest != w.ProfileDigest() || r.Request.Subdirectory != p.Subdirectory || r.Request.VerifyCommit {
 			return fmt.Errorf("request does not match the request-pinned development profile")
 		}
 		if r.ResolvedCommit != "" && r.ResolvedCommit != r.Request.Revision {
@@ -121,14 +121,34 @@ func (w *Worker) validateRequest(r testgenflow.WorkRequest) error {
 	return nil
 }
 
-// executionSubjectFor returns the immutable subject for a single-revision
+// executionSubjectFor returns the immutable subject for a single-subject
 // phase. Under request-pinned source the request revision, already verified by
 // the worker clone, is the subject; otherwise the profile pin is used.
 func (w *Worker) executionSubjectFor(r testgenflow.WorkRequest) executionSubject {
 	if w.requestPinned {
-		return executionSubject{name: "", commit: r.Request.Revision}
+		name := ""
+		if w.profile.ExecutionPair != nil {
+			name = "base"
+		}
+		return executionSubject{name: name, commit: r.Request.Revision}
 	}
 	return w.profile.primarySubject()
+}
+
+// executionSubjectsFor returns the immutable subjects for a differential
+// phase. Under request-pinned source both the base and candidate commits come
+// from the request; otherwise the profile pins are used.
+func (w *Worker) executionSubjectsFor(r testgenflow.WorkRequest) []executionSubject {
+	if w.requestPinned {
+		if w.profile.ExecutionPair != nil {
+			return []executionSubject{
+				{name: "base", commit: r.Request.Revision},
+				{name: "candidate", commit: r.Request.CandidateRevision},
+			}
+		}
+		return []executionSubject{{name: "", commit: r.Request.Revision}}
+	}
+	return w.profile.executionSubjects()
 }
 
 func (w *Worker) ResolveSource(ctx context.Context, r testgenflow.WorkRequest) (string, error) {
@@ -185,7 +205,7 @@ type PairEvidence = testgenflow.PairEvidence
 // outcome is recorded either way so a base-failure/candidate-success pair is a
 // successful differential observation rather than a repair trigger.
 func (w *Worker) operationPair(ctx context.Context, r testgenflow.ExecutionRequest, phase string, a TestArtifact) (testgenflow.ExecutionResult, error) {
-	subjects := w.profile.executionSubjects()
+	subjects := w.executionSubjectsFor(r.WorkRequest)
 	outcomes := make([]SubjectOutcome, 0, len(subjects))
 	for _, subject := range subjects {
 		result, err := w.operation(ctx, r.WorkRequest, phase, a, subject)
@@ -250,6 +270,7 @@ func (w *Worker) operation(ctx context.Context, r testgenflow.WorkRequest, phase
 		selector := w.profile.testSelector(phase, a)
 		args := append([]string{"create"}, w.sandboxArgs(name, runLabel(r.RunID), input, "bridge", w.profile.DeadlineSeconds+w.profile.RetentionSeconds)...)
 		args = append(args, "--label=io.lightpath.atg.phase="+phase)
+		args = append(args, "--label=io.lightpath.atg.subject.commit="+subject.commit)
 		if subject.name != "" {
 			args = append(args, "--label=io.lightpath.atg.subject="+subject.name)
 		}
@@ -263,7 +284,7 @@ func (w *Worker) operation(ctx context.Context, r testgenflow.WorkRequest, phase
 	owns := func(state containerState) bool {
 		labels := state.Config.Labels
 		return labels["io.lightpath.atg.worker"] == w.profile.WorkerRecipe && labels["io.lightpath.atg.run"] == runLabel(r.RunID) &&
-			labels["io.lightpath.atg.input"] == input && labels["io.lightpath.atg.subject"] == subject.name && state.Image == imageID
+			labels["io.lightpath.atg.input"] == input && labels["io.lightpath.atg.subject"] == subject.name && labels["io.lightpath.atg.subject.commit"] == subject.commit && state.Image == imageID
 	}
 	if !owns(state) {
 		return testgenflow.ExecutionResult{}, unknown("named worker input or image identity conflict", nil)
