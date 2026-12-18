@@ -45,6 +45,8 @@ ANALYZE_INSTRUCTIONS = (
     "should do. Cite evidence for behavior and for claims about existing tests. Report only on the supplied "
     "inventory; do not infer absence of coverage outside it or claim exhaustive repository coverage. "
     "If you cannot locate the supporting lines, report a limitation rather than guessing. "
+    "Every fact must include at least one citation; omit a claim entirely rather than "
+    "submitting it without citations. "
     "For tasks with comparison_mode, return actionable only when there is a focused, evidence-backed "
     "test objective with established expected behavior. Use needs_evidence when intent or expected behavior "
     "cannot be established, incomplete when the supplied scope prevents assessment, and none_found when "
