@@ -1,13 +1,10 @@
 replicaCount: 1
-
 image:
   reference: quay.io/rh-ee-tstetson/atg-control@sha256:ab3f2affa037e2990b9a6fb5a524304a5dbb3704c99c5b56ede2ed1744305291
   pullPolicy: Always
   pullSecrets: []
-
 serviceAccount:
   name: atg-demo-run2-controller
-
 workers:
   inputsServiceAccount: atg-demo-run2-inputs
   preparationServiceAccount: atg-demo-run2-preparation
@@ -21,24 +18,20 @@ workers:
   executionImage: quay.io/rh-ee-tstetson/atg-control@sha256:dcd384549bfb2d79214f4303ca92fc541a4f17153d2342c440f6b8effc0eb115
   reportReaderImage: quay.io/rh-ee-tstetson/atg-control@sha256:bd798930b5fa2e6c7a0895e70a40e50335f4a4bd1a4a41587432bf844b103177
   requiredSCC: restricted-v2
-
 database:
   secretName: atg-database
   secretKey: connection-url
   caConfigMap: atg-pg-client-ca
-
 artifacts:
   endpoint: https://rook-ceph-rgw-ocs-storagecluster-cephobjectstore.openshift-storage.svc:443
   bucket: atg-controller-artifacts-333cb696-ca16-438c-9102-91f07fd54cd2
   region: us-east-1
   caConfigMap: atg-s3-ca
   controllerCredentialsSecret: atg-controller-artifacts
-
 catalog:
   configMapName: atg-approved-catalog
   sha256: sha256:8bcae181d21321b79e1cee4976a6c9759a0f03769dde64b6f821ab5d22a33921
   allowEmpty: true
-
 execution:
   providerID: ocp-edge94-kubeengine
   environment:
@@ -52,47 +45,46 @@ execution:
   claimLease: 5m
   pollInterval: 2s
   preparationEgressRules:
-    - to:
-        - ipBlock:
-            cidr: 172.30.0.10/32
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: openshift-dns
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-        - protocol: UDP
-          port: 5353
-        - protocol: TCP
-          port: 5353
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: openshift-storage
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 20.217.135.5/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 140.82.114.3/32
-      ports:
-        - protocol: TCP
-          port: 443
-
+  - to:
+    - ipBlock:
+        cidr: 172.30.0.10/32
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: openshift-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+    - protocol: UDP
+      port: 5353
+    - protocol: TCP
+      port: 5353
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: openshift-storage
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 20.217.135.5/32
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 140.82.114.3/32
+    ports:
+    - protocol: TCP
+      port: 443
 testGeneration:
   enabled: true
   allowModelCalls: true
@@ -107,108 +99,108 @@ testGeneration:
   requestPinnedSource: true
   sourceCAConfigMap: atg-gitlab-ca
   modelEgressRules:
-    - to:
-        - ipBlock:
-            cidr: 172.30.0.10/32
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: openshift-dns
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-        - protocol: UDP
-          port: 5353
-        - protocol: TCP
-          port: 5353
-    - to:
-        - ipBlock:
-            cidr: 44.224.25.220/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 32.190.33.3/32
-      ports:
-        - protocol: TCP
-          port: 443
+  - to:
+    - ipBlock:
+        cidr: 172.30.0.10/32
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: openshift-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+    - protocol: UDP
+      port: 5353
+    - protocol: TCP
+      port: 5353
+  - to:
+    - ipBlock:
+        cidr: 3.231.238.169/32
+    - ipBlock:
+        cidr: 98.84.184.229/32
+    - ipBlock:
+        cidr: 44.224.25.220/32
+    - ipBlock:
+        cidr: 32.190.33.3/32
+    ports:
+    - protocol: TCP
+      port: 443
   executionImage: quay.io/rh-ee-tstetson/atg-control@sha256:dcd384549bfb2d79214f4303ca92fc541a4f17153d2342c440f6b8effc0eb115
   executionServiceAccount: atg-demo-run2-maven-worker
   pidLimitMode: crio-unified-cgroup-v2
   workerNodeSelector:
-    node-role.kubernetes.io/atg-worker: ""
+    node-role.kubernetes.io/atg-worker: ''
   executionPIDsLimit: 256
   generationPIDsLimit: 128
   executionCPURequest: 500m
   generationCPURequest: 250m
   executionEgressRules:
-    - to:
-        - ipBlock:
-            cidr: 172.30.0.10/32
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: openshift-dns
-      ports:
-        - protocol: UDP
-          port: 53
-        - protocol: TCP
-          port: 53
-        - protocol: UDP
-          port: 5353
-        - protocol: TCP
-          port: 5353
-    - to:
-        - ipBlock:
-            cidr: 192.168.30.10/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 10.29.95.114/32
-        - ipBlock:
-            cidr: 10.29.95.17/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 20.217.135.5/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 140.82.114.3/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 104.18.18.12/32
-      ports:
-        - protocol: TCP
-          port: 443
-    - to:
-        - ipBlock:
-            cidr: 104.18.19.12/32
-      ports:
-        - protocol: TCP
-          port: 443
+  - to:
+    - ipBlock:
+        cidr: 172.30.0.10/32
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: openshift-dns
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+    - protocol: UDP
+      port: 5353
+    - protocol: TCP
+      port: 5353
+  - to:
+    - ipBlock:
+        cidr: 192.168.30.10/32
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 10.29.95.114/32
+    - ipBlock:
+        cidr: 10.29.95.17/32
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 20.217.135.5/32
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 140.82.114.3/32
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 104.18.18.12/32
+    ports:
+    - protocol: TCP
+      port: 443
+  - to:
+    - ipBlock:
+        cidr: 104.18.19.12/32
+    ports:
+    - protocol: TCP
+      port: 443
   maxAttempts: 2
   reviewTTL: 1h
   reviewerID: local-validation-service
