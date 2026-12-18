@@ -201,9 +201,6 @@ func newProductionTestGeneration(ctx context.Context, getenv func(string) string
 	if err != nil {
 		return nil, nil, "", fmt.Errorf("configure Kubernetes Maven worker: %w", err)
 	}
-	if config.requestPinnedSource && profile.ExecutionPair != nil {
-		return nil, nil, "", errors.New("request-pinned source requires a single-revision execution profile")
-	}
 	worker, err := localworker.New(localworker.Config{
 		Engine: "kubernetes", Runner: mavenRunner.Run, Image: config.executionImage, Profile: profile, Artifacts: objects,
 		RequestPinnedSource: config.requestPinnedSource,
