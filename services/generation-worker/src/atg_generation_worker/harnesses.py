@@ -309,8 +309,11 @@ class PydanticAIHarness:
                         instructions += (" Use the reviewed finding_id and copy its expected_behavior verbatim into each "
                                          "scenario oracle. Choose a new test path: this worker cannot overwrite a tracked "
                                          "file, including an existing test file.")
+                # One structured-output self-correction pass is allowed when
+                # the phase budget holds more than one request; the provider
+                # observation gate and the usage limit still enforce the cap.
                 agent = Agent(model, output_type=response_type, instructions=instructions, tools=(),
-                              retries=0)
+                              retries=limits["max_requests"] - 1)
                 prompt = prompt_bytes(task).decode("utf-8")
                 settings = {"max_tokens": limits["max_output_tokens"]}
                 for option in ("service_tier", "reasoning_effort"):
@@ -322,7 +325,7 @@ class PydanticAIHarness:
                         try:
                             result = await agent.run(
                                 prompt, model_settings=settings,
-                                usage_limits=UsageLimits(request_limit=1,
+                                usage_limits=UsageLimits(request_limit=limits["max_requests"],
                                                          output_tokens_limit=limits["max_output_tokens"]),
                             )
                             break
