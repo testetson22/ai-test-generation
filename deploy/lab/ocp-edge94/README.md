@@ -25,13 +25,14 @@ may lag.
 
 ## Deploying
 
+The profile and policy are applied declaratively from the tracked files:
+
 ```bash
-# 1. The ConfigMap is NOT managed by Helm; apply profile and policy out of band.
-kubectl -n atg-demo-flpath-5195 get configmap atg-testgen-config -o json \
-  | python3 -c "import json,sys; cm=json.load(sys.stdin); \
-    cm['data']['profile.json']=open('profile.json').read(); \
-    cm['data']['policy.json']=open('../policies/generation-enmaas-inkling.json').read(); json.dump(cm,sys.stdout)" \
-  | kubectl apply -f -
+# 1. Preview any live drift, then apply the atg-testgen-config ConfigMap.
+#    The kustomization at deploy/ composes profile.json and the
+#    environment-neutral policy into the ConfigMap the chart references.
+kubectl diff -k deploy
+kubectl apply -k deploy
 
 # 2. Upgrade the release.
 helm upgrade atg-demo-run3 ../../standalone-atg -n atg-demo-flpath-5195 \

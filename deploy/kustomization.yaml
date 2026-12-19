@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Composes the atg-testgen-config ConfigMap for the ocp-edge94 lab from the
+# tracked files so the profile and policy are applied and diffed declaratively
+# instead of through a hand-crafted kubectl pipe: the lab execution profile
+# (deploy/lab/ocp-edge94/profile.json) and the environment-neutral generation
+# policy (deploy/policies/generation-enmaas-inkling.json). The ConfigMap name
+# is pinned (no hash suffix) because the Helm chart references it by name, and
+# the namespace matches the lab release. `kubectl diff -k deploy` reveals any
+# live drift before applying.
+namespace: atg-demo-flpath-5195
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: atg-testgen-config
+    files:
+      - profile.json=lab/ocp-edge94/profile.json
+      - policy.json=policies/generation-enmaas-inkling.json
